@@ -1,14 +1,18 @@
 import { API_BASE_URL } from '@env';
 import { ApiBookRepository } from '../data/repositories/ApiBookRepository';
+import { KeychainBiometricGate } from '../data/native/KeychainBiometricGate';
+import { NotifeeReminderScheduler } from '../data/native/NotifeeReminderScheduler';
 import { StoredPreferencesRepository } from '../data/repositories/StoredPreferencesRepository';
 import { HttpClient } from '../data/http/HttpClient';
 import { AddBookToShelf } from './usecases/AddBookToShelf';
 import { FindBookByIsbn } from './usecases/FindBookByIsbn';
 import { GetBookDetail } from './usecases/GetBookDetail';
 import { ListShelf } from './usecases/ListShelf';
+import { ManageBiometricLock } from './usecases/ManageBiometricLock';
 import { ManageReadingGoal } from './usecases/ManageReadingGoal';
 import { RecallShelfFilter } from './usecases/RecallShelfFilter';
 import { RemoveBook } from './usecases/RemoveBook';
+import { ToggleWeeklyReminder } from './usecases/ToggleWeeklyReminder';
 import { UpdateBook } from './usecases/UpdateBook';
 
 export interface UseCases {
@@ -20,11 +24,15 @@ export interface UseCases {
   readonly findBookByIsbn: FindBookByIsbn;
   readonly addBookToShelf: AddBookToShelf;
   readonly manageReadingGoal: ManageReadingGoal;
+  readonly toggleWeeklyReminder: ToggleWeeklyReminder;
+  readonly manageBiometricLock: ManageBiometricLock;
 }
 
 export function buildUseCases(): UseCases {
   const books = new ApiBookRepository(new HttpClient(API_BASE_URL));
   const preferences = new StoredPreferencesRepository();
+  const scheduler = new NotifeeReminderScheduler();
+  const biometrics = new KeychainBiometricGate();
 
   return {
     listShelf: new ListShelf(books, preferences),
@@ -35,5 +43,7 @@ export function buildUseCases(): UseCases {
     findBookByIsbn: new FindBookByIsbn(books),
     addBookToShelf: new AddBookToShelf(books),
     manageReadingGoal: new ManageReadingGoal(preferences),
+    toggleWeeklyReminder: new ToggleWeeklyReminder(preferences, scheduler),
+    manageBiometricLock: new ManageBiometricLock(preferences, biometrics),
   };
 }
