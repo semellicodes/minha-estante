@@ -8,7 +8,7 @@ Trabalho da disciplina de Desenvolvimento para Dispositivos Móveis.
 
 ## Tecnologias
 
-**Backend** — Node, Express 5, TypeScript, Prisma, SQLite, Zod.
+**Backend** — Node, Express 5, TypeScript, Prisma, PostgreSQL, Zod.
 **App** — React Native (CLI oficial, sem Expo), TypeScript, React Navigation.
 
 > O app está em construção. Este README cobre o backend por completo e será
@@ -92,16 +92,32 @@ sempre com ele (`DEFAULT_USER_ID`). A barreira de acesso é a biometria no app.
 
 ## Rodando o backend
 
-Pré-requisito: Node 20 ou mais novo.
+Pré-requisitos: Node 20 ou mais novo e um banco PostgreSQL.
+
+### 1. Banco
+
+Você não precisa instalar Postgres na máquina. Crie um banco gratuito no
+[Neon](https://neon.tech) ou no [Supabase](https://supabase.com) e copie a
+connection string — é o caminho mais rápido e é o mesmo banco que o app vai usar
+na apresentação. Se preferir rodar local, qualquer Postgres serve (Docker,
+Postgres.app, Homebrew).
+
+> No Neon, use a string **pooled** (com `-pooler` no host). Em plano gratuito o
+> número de conexões diretas é baixo e o Prisma abre várias.
+
+### 2. Backend
 
 ```bash
 cd backend
 npm install
-cp .env.example .env
-npx prisma migrate dev
+cp .env.example .env     # cole a sua DATABASE_URL aqui
+npx prisma migrate deploy
 npm run seed
 npm run dev
 ```
+
+Em desenvolvimento, se você mudar o `schema.prisma`, use `npx prisma migrate dev`
+para gerar a próxima migration.
 
 A API sobe em `http://localhost:3333`. Confira com `curl localhost:3333/health`.
 
@@ -110,10 +126,38 @@ A API sobe em `http://localhost:3333`. Confira com `curl localhost:3333/health`.
 | Variável | Para quê |
 |---|---|
 | `PORT` | Porta do servidor. Em produção vem do ambiente. |
-| `DATABASE_URL` | Caminho do SQLite, ex. `file:./dev.db`. |
+| `DATABASE_URL` | Connection string do Postgres, ex. `postgresql://usuario:senha@host:5432/minha_estante?sslmode=require`. |
 | `GOOGLE_BOOKS_BASE_URL` | Base da API do Google Books. |
-| `GOOGLE_BOOKS_API_KEY` | Opcional. A busca funciona sem chave, mas a cota é por IP e devolve 429 em rede compartilhada. |
+| `GOOGLE_BOOKS_API_KEY` | Opcional, mas recomendada. Veja abaixo. |
 | `DEFAULT_USER_ID` | Id do usuário criado no seed. |
+
+### Chave da API do Google Books
+
+A busca por ISBN **funciona sem chave**. A diferença é a cota: sem chave o Google
+conta por IP e devolve `429` em rede compartilhada (faculdade, cowork, VPN), o
+que vira `502` na nossa API com a mensagem "Muitas consultas ao Google Books
+agora". Com chave a cota é da sua conta, o que é o que você quer numa
+apresentação.
+
+Para criar:
+
+1. Acesse o [Google Cloud Console](https://console.cloud.google.com/).
+2. Crie um projeto (ou use um existente).
+3. Em **APIs e serviços → Biblioteca**, ative a **Books API**.
+4. Em **APIs e serviços → Credenciais**, clique em **Criar credenciais → Chave de API**.
+5. Restrinja a chave à Books API.
+
+Depois cole no `backend/.env`:
+
+```
+GOOGLE_BOOKS_API_KEY=AIza...
+```
+
+O `.env` está no `.gitignore` — a chave não vai para o repositório. Em produção,
+coloque a mesma variável no painel do serviço (Render), nunca no código.
+
+Quando a variável está vazia ou ausente, a requisição sai sem o parâmetro `key`
+e continua funcionando. Os dois caminhos estão cobertos.
 
 ### Scripts
 
@@ -168,12 +212,11 @@ O serviço lê a porta de `PORT` e já tem script de start.
 
 - **Build command:** `npm install && npm run build && npx prisma migrate deploy`
 - **Start command:** `npm start`
-- **Environment:** defina `DATABASE_URL` e, se quiser, `GOOGLE_BOOKS_API_KEY`.
+- **Environment:** `DATABASE_URL` (a mesma do Neon/Supabase) e `GOOGLE_BOOKS_API_KEY`.
 
-> Atenção: no plano gratuito do Render o disco é efêmero e o SQLite é apagado a
-> cada deploy. Para dados que precisam sobreviver, use um disco persistente ou
-> troque o datasource do Prisma para Postgres — só o `schema.prisma` muda, o
-> resto do código não sabe qual banco está atrás.
+O banco fica fora do Render, num Postgres gratuito, então o deploy não apaga os
+dados. O disco do plano gratuito do Render continua efêmero, mas isso deixou de
+importar: o serviço não guarda nada em disco.
 
 ## App
 
