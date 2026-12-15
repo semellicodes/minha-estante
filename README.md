@@ -89,6 +89,9 @@ sempre com ele (`DEFAULT_USER_ID`). A barreira de acesso é a biometria no app.
 - Sair de 0 páginas em `want_to_read` passa para `reading`.
 - Mudar o status na mão sempre vence (dá para voltar de `read` para `reading`).
 - Nota é inteiro de 1 a 5. ISBN é normalizado para 10 ou 13 dígitos.
+- `totalPages` pode ser nulo: o Google Books não tem esse dado para boa parte
+  das edições brasileiras. Nesse caso a tela de detalhe pede o número antes de
+  mostrar o acompanhamento de leitura.
 
 ## Rodando o backend
 
@@ -102,15 +105,24 @@ connection string — é o caminho mais rápido e é o mesmo banco que o app vai
 na apresentação. Se preferir rodar local, qualquer Postgres serve (Docker,
 Postgres.app, Homebrew).
 
-> No Neon, use a string **pooled** (com `-pooler` no host). Em plano gratuito o
-> número de conexões diretas é baixo e o Prisma abre várias.
+No Neon você recebe **duas** strings, e o projeto usa as duas:
+
+- a **pooled** (com `-pooler` no host) vai em `DATABASE_URL`, porque em plano
+  gratuito o número de conexões diretas é baixo e o Prisma abre várias;
+- a **direta** (mesmo host, sem o `-pooler`) vai em `DIRECT_URL`.
+
+O `schema.prisma` aponta o `directUrl` para a segunda. Sem ela o
+`prisma migrate` falha de um jeito confuso: o pooler não aguenta as transações
+que o Migrate usa. A aplicação continua falando pela pooled.
+
+Na pooled, acrescente `pgbouncer=true` na query string.
 
 ### 2. Backend
 
 ```bash
 cd backend
 npm install
-cp .env.example .env     # cole a sua DATABASE_URL aqui
+cp .env.example .env     # cole DATABASE_URL e DIRECT_URL aqui
 npx prisma migrate deploy
 npm run seed
 npm run dev
@@ -126,7 +138,8 @@ A API sobe em `http://localhost:3333`. Confira com `curl localhost:3333/health`.
 | Variável | Para quê |
 |---|---|
 | `PORT` | Porta do servidor. Em produção vem do ambiente. |
-| `DATABASE_URL` | Connection string do Postgres, ex. `postgresql://usuario:senha@host:5432/minha_estante?sslmode=require`. |
+| `DATABASE_URL` | Conexão da aplicação. No Neon, a **pooled**, ex. `postgresql://usuario:senha@host-pooler.regiao.aws.neon.tech/neondb?sslmode=require&pgbouncer=true`. |
+| `DIRECT_URL` | Conexão **direta**, sem o pooler. Usada só pelo `prisma migrate`. |
 | `GOOGLE_BOOKS_BASE_URL` | Base da API do Google Books. |
 | `GOOGLE_BOOKS_API_KEY` | Opcional, mas recomendada. Veja abaixo. |
 | `DEFAULT_USER_ID` | Id do usuário criado no seed. |
@@ -291,11 +304,17 @@ O celular e o computador precisam estar na mesma rede.
    npm run android
    ```
 
-Se o app abrir mas não carregar nada, o Metro provavelmente não está alcançável:
+Se o app abrir numa **tela cinza vazia**, o Metro não está alcançável. O túnel
+que o `npm run android` cria cai sozinho quando o cabo sai, quando o celular
+reconecta ou quando o servidor do adb reinicia. Confirme no log — vai aparecer
+`Failed to connect to localhost/127.0.0.1:8081 ... ECONNREFUSED` — e recrie:
 
 ```bash
 adb reverse tcp:8081 tcp:8081
 ```
+
+Isso vale só em desenvolvimento. O APK de release carrega o bundle embutido e
+não depende do Metro nem do cabo.
 
 > O mesmo truque serve para a API em desenvolvimento: `adb reverse tcp:3333 tcp:3333`
 > deixa você usar `API_BASE_URL=http://localhost:3333` no cabo, sem depender de IP.
@@ -353,7 +372,26 @@ O APK sai em `app/android/app/build/outputs/apk/release/app-release.apk`.
 
 ## Estado do projeto
 
-- **Backend:** completo. 20 chamadas conferidas no curl e 8 testes de domínio.
-- **App:** as quatro telas prontas, com os quatro recursos nativos ligados.
-  O APK de debug compila. O comportamento em tela ainda não foi verificado em
-  aparelho.
+**Backend:** completo. 20 chamadas conferidas no curl, 8 testes de domínio, e as
+mesmas rotas rodadas contra SQLite, Postgres local e o Neon.
+
+**App:** as quatro telas prontas e verificadas rodando num aparelho físico
+(Samsung SM-A576B, Android 17), não só compilando:
+
+| Verificado no aparelho | Como |
+|---|---|
+| Câmera lendo código de barras | dois livros reais adicionados por leitura |
+| Google Books com dados reais | título, autor, gênero e sinopse preenchidos |
+| Gravação no Neon | status, progresso e nota conferidos no banco |
+| Filtros e busca | status, gênero e busca sem diferenciar maiúsculas |
+| Regra de domínio ponta a ponta | salvar páginas levou o status de `want_to_read` para `reading` sozinho |
+| Lembrete semanal | permissão concedida, canal criado e job na fila do WorkManager |
+| Biometria | prompt do sistema subindo a cada abertura, com operação de keystore bem-sucedida |
+| Tema escuro | as quatro telas |
+
+**Ainda não verificado:**
+
+- A notificação semanal disparando de fato (só acontece domingo às 19h).
+- O tema claro em aparelho — o celular de teste estava no escuro.
+- O APK de release instalado e rodando. Ele compila e a assinatura foi conferida
+  com `apksigner`, mas ninguém abriu o app a partir dele.
