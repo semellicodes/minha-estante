@@ -132,6 +132,7 @@ export function ProfileScreen(): React.JSX.Element {
           value={goal.remindersEnabled}
           onValueChange={switchReminder}
           trackColor={{ true: palette.accent, false: palette.border }}
+          thumbColor={goal.remindersEnabled ? palette.controlKnob : palette.surface}
         />
       </View>
 
@@ -149,6 +150,7 @@ export function ProfileScreen(): React.JSX.Element {
           onValueChange={switchBiometrics}
           disabled={!biometricsAvailable}
           trackColor={{ true: palette.accent, false: palette.border }}
+          thumbColor={biometricsEnabled ? palette.controlKnob : palette.surface}
         />
       </View>
 
