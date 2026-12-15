@@ -410,6 +410,24 @@ cd app/android
 
 O APK sai em `app/android/app/build/outputs/apk/release/app-release.apk`.
 
+**Mudou o `app/.env`? Apague o bundle antes de recompilar.** O `API_BASE_URL`
+entra no bundle JavaScript em tempo de build, mas o Gradle não sabe que o
+`.env` mudou: ele vê as tarefas como atualizadas, termina em segundos e
+reempacota o bundle antigo. O APK sai com o endereço anterior, sem nenhum
+aviso.
+
+```bash
+cd app/android
+rm -rf app/build/generated/assets/react app/build/intermediates/assets/release
+./gradlew assembleRelease
+```
+
+Para conferir qual endereço ficou dentro do APK:
+
+```bash
+unzip -p app/build/outputs/apk/release/app-release.apk assets/index.android.bundle | grep -ao 'https\?://[^"]*' | sort -u | head
+```
+
 ## Estado do projeto
 
 **Backend:** completo. 20 chamadas conferidas no curl, 8 testes de domínio, e as
