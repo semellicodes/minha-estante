@@ -1,8 +1,18 @@
-import { BookMetadata, BookMetadataProvider } from '../../application/ports/BookMetadataProvider';
+import {
+  BookMetadata,
+  BookMetadataProvider,
+  BookSearchResult,
+} from '../../application/ports/BookMetadataProvider';
 import { ExternalServiceError } from '../../domain/errors/DomainError';
+
+interface GoogleBooksIndustryIdentifier {
+  type?: string;
+  identifier?: string;
+}
 
 interface GoogleBooksVolumeInfo {
   title?: string;
+  industryIdentifiers?: GoogleBooksIndustryIdentifier[];
   authors?: string[];
   description?: string;
   pageCount?: number;
@@ -19,6 +29,8 @@ const UNKNOWN_AUTHOR = 'Autor desconhecido';
 const REQUEST_TIMEOUT_MS = 8000;
 const COVER_TIMEOUT_MS = 4000;
 const EDITION_SEARCH_LIMIT = 5;
+const TITLE_SEARCH_LIMIT = 20;
+const ISBN_13 = 'ISBN_13';
 const TOO_MANY_REQUESTS = 429;
 const NOT_FOUND = 404;
 
@@ -50,6 +62,35 @@ export class WebBookMetadataProvider implements BookMetadataProvider {
       totalPages: volumeInfo.pageCount && volumeInfo.pageCount > 0 ? volumeInfo.pageCount : null,
       genre: volumeInfo.categories?.[0] ?? null,
     };
+  }
+
+  // So entram resultados com ISBN-13: a estante identifica livro por ISBN, e
+  // sem ele o item nao teria como ser salvo. Edicoes repetidas sao descartadas.
+  async searchByTitle(query: string): Promise<BookSearchResult[]> {
+    const url = this.volumesUrl(query);
+    url.searchParams.set('maxResults', String(TITLE_SEARCH_LIMIT));
+    const response = await this.request(url);
+    const payload = (await response.json()) as GoogleBooksResponse;
+
+    const seen = new Set<string>();
+    const results: BookSearchResult[] = [];
+    for (const item of payload.items ?? []) {
+      const volumeInfo = item.volumeInfo;
+      const isbn = isbn13Of(volumeInfo);
+      if (!volumeInfo?.title || !isbn || seen.has(isbn)) {
+        continue;
+      }
+      seen.add(isbn);
+      results.push({
+        isbn,
+        title: volumeInfo.title,
+        author: volumeInfo.authors?.join(', ') ?? UNKNOWN_AUTHOR,
+        coverUrl: toHttps(
+          volumeInfo.imageLinks?.thumbnail ?? volumeInfo.imageLinks?.smallThumbnail,
+        ),
+      });
+    }
+    return results;
   }
 
   // Em ordem: a imagem da propria edicao, a capa do Open Library pelo ISBN e,
@@ -136,6 +177,11 @@ export class WebBookMetadataProvider implements BookMetadataProvider {
     }
     return response;
   }
+}
+
+function isbn13Of(volumeInfo: GoogleBooksVolumeInfo | undefined): string | null {
+  const found = volumeInfo?.industryIdentifiers?.find((id) => id.type === ISBN_13);
+  return found?.identifier ?? null;
 }
 
 // A busca de capa e melhor-esforco: o erro vira ausencia de capa, nunca falha

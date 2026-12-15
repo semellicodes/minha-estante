@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { CreateBook } from '../../../application/usecases/CreateBook';
 import { DeleteBook } from '../../../application/usecases/DeleteBook';
 import { FindBookMetadataByIsbn } from '../../../application/usecases/FindBookMetadataByIsbn';
+import { SearchBooksByTitle } from '../../../application/usecases/SearchBooksByTitle';
 import { GetBook } from '../../../application/usecases/GetBook';
 import { ListBooks } from '../../../application/usecases/ListBooks';
 import { UpdateBook } from '../../../application/usecases/UpdateBook';
@@ -9,6 +10,7 @@ import { presentBook } from '../presenters/bookPresenter';
 import {
   createBookSchema,
   listBooksQuerySchema,
+  searchBooksQuerySchema,
   updateBookSchema,
 } from '../validators/bookSchemas';
 
@@ -19,6 +21,7 @@ export interface BookUseCases {
   readonly getBook: GetBook;
   readonly deleteBook: DeleteBook;
   readonly findBookMetadataByIsbn: FindBookMetadataByIsbn;
+  readonly searchBooksByTitle: SearchBooksByTitle;
 }
 
 const CREATED = 201;
@@ -77,6 +80,11 @@ export function booksRouter(useCases: BookUseCases, userId: string): Router {
       response.json(metadata);
     },
   );
+
+  router.get('/books/search', async (request, response) => {
+    const { q } = searchBooksQuerySchema.parse(request.query);
+    response.json(await useCases.searchBooksByTitle.execute(q));
+  });
 
   return router;
 }

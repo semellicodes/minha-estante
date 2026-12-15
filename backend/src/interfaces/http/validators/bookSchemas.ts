@@ -27,6 +27,10 @@ export const updateBookSchema = createBookSchema
     message: 'Envie ao menos um campo para atualizar.',
   });
 
+export const searchBooksQuerySchema = z.object({
+  q: z.string('Informe o que buscar.').trim().min(1, 'Informe o que buscar.'),
+});
+
 export const listBooksQuerySchema = z.object({
   status: z.enum([...READING_STATUSES], { error: statusMessage }).optional(),
   genre: z.string().trim().min(1).optional(),
@@ -36,6 +40,7 @@ export const listBooksQuerySchema = z.object({
 export type CreateBookBody = z.infer<typeof createBookSchema>;
 export type UpdateBookBody = z.infer<typeof updateBookSchema>;
 export type ListBooksQuery = z.infer<typeof listBooksQuerySchema>;
+export type SearchBooksQuery = z.infer<typeof searchBooksQuerySchema>;
 
 function statusMessage(): string {
   return `O campo status aceita apenas: ${READING_STATUSES.join(', ')}.`;

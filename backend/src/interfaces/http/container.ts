@@ -1,6 +1,7 @@
 import { CreateBook } from '../../application/usecases/CreateBook';
 import { DeleteBook } from '../../application/usecases/DeleteBook';
 import { FindBookMetadataByIsbn } from '../../application/usecases/FindBookMetadataByIsbn';
+import { SearchBooksByTitle } from '../../application/usecases/SearchBooksByTitle';
 import { GetBook } from '../../application/usecases/GetBook';
 import { ListBooks } from '../../application/usecases/ListBooks';
 import { UpdateBook } from '../../application/usecases/UpdateBook';
@@ -25,5 +26,6 @@ export function buildUseCases(config: AppConfig): BookUseCases {
     getBook: new GetBook(books),
     deleteBook: new DeleteBook(books),
     findBookMetadataByIsbn: new FindBookMetadataByIsbn(metadata),
+    searchBooksByTitle: new SearchBooksByTitle(metadata),
   };
 }
