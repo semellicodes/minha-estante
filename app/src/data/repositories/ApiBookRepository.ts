@@ -1,5 +1,6 @@
 import { Book, BookChanges, BookDraft } from '../../domain/entities/Book';
 import { BookMetadata } from '../../domain/entities/BookMetadata';
+import { BookSearchResult } from '../../domain/entities/BookSearchResult';
 import { ShelfFilter } from '../../domain/entities/ShelfFilter';
 import { BookRepository } from '../../domain/repositories/BookRepository';
 import { BookDto, BookMetadataDto, toBook, toBookMetadata } from '../dto/bookDto';
@@ -11,6 +12,10 @@ export class ApiBookRepository implements BookRepository {
   async list(filter: ShelfFilter): Promise<Book[]> {
     const dtos = await this.http.get<BookDto[]>(`/livros${toQueryString(filter)}`);
     return dtos.map(toBook);
+  }
+
+  searchByTitle(query: string): Promise<BookSearchResult[]> {
+    return this.http.get<BookSearchResult[]>(`/books/search?q=${encodeURIComponent(query)}`);
   }
 
   async findById(bookId: string): Promise<Book> {

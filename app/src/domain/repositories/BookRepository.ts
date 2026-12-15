@@ -1,5 +1,6 @@
 import { Book, BookChanges, BookDraft } from '../entities/Book';
 import { BookMetadata } from '../entities/BookMetadata';
+import { BookSearchResult } from '../entities/BookSearchResult';
 import { ShelfFilter } from '../entities/ShelfFilter';
 
 export interface BookRepository {
@@ -9,4 +10,5 @@ export interface BookRepository {
   update(bookId: string, changes: BookChanges): Promise<Book>;
   remove(bookId: string): Promise<void>;
   findMetadataByIsbn(isbn: string): Promise<BookMetadata>;
+  searchByTitle(query: string): Promise<BookSearchResult[]>;
 }

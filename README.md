@@ -93,6 +93,24 @@ sempre com ele (`DEFAULT_USER_ID`). A barreira de acesso é a biometria no app.
   das edições brasileiras. Nesse caso a tela de detalhe pede o número antes de
   mostrar o acompanhamento de leitura.
 
+### Três jeitos de adicionar um livro
+
+| Jeito | Quando usa |
+| --- | --- |
+| Câmera | Livro na mão, código de barras legível |
+| Nome | Livro que você não tem em mãos, ou código ilegível |
+| ISBN digitado | Código visível mas a câmera não lê |
+
+A busca por nome (`GET /books/search?q=`) devolve uma lista enxuta com capa,
+título e autor. Só entram resultados com ISBN-13, porque a estante identifica
+livro por ISBN e sem ele o item não teria como ser salvo; edições repetidas
+são descartadas. Os dados completos vêm depois pela rota de ISBN, então a
+busca de capa descrita abaixo vale igual para os três caminhos.
+
+A lista de resultados usa só a imagem direta do Google, sem a cadeia de três
+fontes: seriam até sessenta chamadas HTTP por busca. Um resultado pode
+aparecer sem capa na lista e ganhar capa ao ser salvo.
+
 ### Como a capa é encontrada
 
 O Google Books não tem imagem para boa parte das edições brasileiras, e capa

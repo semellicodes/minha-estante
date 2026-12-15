@@ -1,8 +1,9 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useCallback, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { BookDraft } from '../../domain/entities/Book';
 import { BookMetadata } from '../../domain/entities/BookMetadata';
+import { BookSearchResult } from '../../domain/entities/BookSearchResult';
 import { READING_STATUSES, ReadingStatus, readingStatusLabel } from '../../domain/entities/ReadingStatus';
 import { messageFor } from '../../domain/errors/AppError';
 import { ActionButton } from '../components/ActionButton';
@@ -18,9 +19,11 @@ import { useTheme } from '../theme/ThemeProvider';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'AddBook'>;
 
-type Stage = 'scanning' | 'manual' | 'loading' | 'review';
+type Stage = 'scanning' | 'manual' | 'search' | 'loading' | 'review';
 
 const COVER_WIDTH = 96;
+const RESULT_COVER_WIDTH = 44;
+const MIN_QUERY_LENGTH = 2;
 
 interface Draft {
   readonly isbn: string;
@@ -35,11 +38,14 @@ interface Draft {
 
 export function AddBookScreen({ navigation }: Props): React.JSX.Element {
   const { palette } = useTheme();
-  const { findBookByIsbn, addBookToShelf } = useUseCases();
+  const { findBookByIsbn, addBookToShelf, searchBooksByTitle } = useUseCases();
   const [stage, setStage] = useState<Stage>('scanning');
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [isbnText, setIsbnText] = useState('');
+  const [queryText, setQueryText] = useState('');
+  const [results, setResults] = useState<BookSearchResult[] | null>(null);
+  const [searching, setSearching] = useState(false);
   const [draft, setDraft] = useState<Draft | null>(null);
 
   const lookUp = useCallback(
@@ -60,6 +66,21 @@ export function AddBookScreen({ navigation }: Props): React.JSX.Element {
     },
     [findBookByIsbn],
   );
+
+  const search = useCallback(() => {
+    setSearching(true);
+    setError(null);
+    searchBooksByTitle.execute(queryText).then(
+      (found) => {
+        setResults(found);
+        setSearching(false);
+      },
+      (cause: unknown) => {
+        setError(messageFor(cause));
+        setSearching(false);
+      },
+    );
+  }, [searchBooksByTitle, queryText]);
 
   const save = useCallback(() => {
     if (!draft) {
@@ -99,10 +120,43 @@ export function AddBookScreen({ navigation }: Props): React.JSX.Element {
           onPermissionDenied={() => setStage('manual')}
         />
         <ActionButton
+          label="Buscar pelo nome"
+          variant="outline"
+          onPress={() => setStage('search')}
+        />
+        <ActionButton
           label="Digitar o ISBN"
           variant="quiet"
           onPress={() => setStage('manual')}
         />
+      </ScrollView>
+    );
+  }
+
+  if (stage === 'search') {
+    return (
+      <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+        {error ? (
+          <AppText variant="body" tone="accent">
+            {error}
+          </AppText>
+        ) : null}
+        <LabeledField label="Nome do livro" value={queryText} onChange={setQueryText} />
+        <ActionButton
+          label="Buscar"
+          disabled={searching || queryText.trim().length < MIN_QUERY_LENGTH}
+          onPress={search}
+        />
+        {searching ? <ActivityIndicator color={palette.textMuted} /> : null}
+        {results?.length === 0 ? (
+          <AppText variant="body" tone="muted">
+            Nenhum livro encontrado com esse nome.
+          </AppText>
+        ) : null}
+        {results?.map((result) => (
+          <SearchResultRow key={result.isbn} result={result} onPress={() => lookUp(result.isbn)} />
+        ))}
+        <ActionButton label="Usar a câmera" variant="quiet" onPress={() => setStage('scanning')} />
       </ScrollView>
     );
   }
@@ -200,6 +254,32 @@ export function AddBookScreen({ navigation }: Props): React.JSX.Element {
   );
 }
 
+function SearchResultRow({
+  result,
+  onPress,
+}: {
+  readonly result: BookSearchResult;
+  readonly onPress: () => void;
+}): React.JSX.Element {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      style={({ pressed }) => [styles.result, { opacity: pressed ? 0.6 : 1 }]}
+    >
+      <BookCover uri={result.coverUrl} title={result.title} width={RESULT_COVER_WIDTH} />
+      <View style={styles.headText}>
+        <AppText variant="bookTitle" numberOfLines={2}>
+          {result.title}
+        </AppText>
+        <AppText variant="author" tone="secondary" numberOfLines={1}>
+          {result.author}
+        </AppText>
+      </View>
+    </Pressable>
+  );
+}
+
 // O genero do Google vem em ingles e baguncado; fica preenchido mas editavel.
 function toDraft(metadata: BookMetadata): Draft {
   return {
@@ -232,6 +312,7 @@ const styles = StyleSheet.create({
   container: { padding: spacing.xl, gap: spacing.xl, paddingBottom: spacing.xxxl },
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.lg },
   head: { flexDirection: 'row', gap: spacing.lg },
+  result: { flexDirection: 'row', gap: spacing.lg, alignItems: 'center' },
   headText: { flex: 1, gap: spacing.xs },
   section: { gap: spacing.md },
   chips: { flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap' },

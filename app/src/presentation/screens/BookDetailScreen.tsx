@@ -23,7 +23,9 @@ const MIN_TOTAL_PAGES = 1;
 
 export function BookDetailScreen({ route, navigation }: Props): React.JSX.Element {
   const { palette } = useTheme();
-  const { book, loading, saving, error, apply, remove } = useBookDetail(route.params.bookId);
+  const { book, loading, saving, error, apply, remove, pickCover } = useBookDetail(
+    route.params.bookId,
+  );
   const [pagesText, setPagesText] = useState('');
   const [totalText, setTotalText] = useState('');
 
@@ -58,7 +60,17 @@ export function BookDetailScreen({ route, navigation }: Props): React.JSX.Elemen
   return (
     <ScrollView contentContainerStyle={styles.container}>
       <View style={styles.head}>
-        <BookCover uri={book.coverUrl} title={book.title} width={COVER_WIDTH} />
+        <View style={styles.coverColumn}>
+          <BookCover uri={book.coverUrl} title={book.title} width={COVER_WIDTH} />
+          {book.coverUrl ? null : (
+            <ActionButton
+              label="Escolher capa"
+              variant="outline"
+              disabled={saving}
+              onPress={pickCover}
+            />
+          )}
+        </View>
         <View style={styles.headText}>
           <AppText variant="title">{book.title}</AppText>
           <AppText variant="author" tone="secondary">
@@ -171,6 +183,7 @@ function toPageCount(text: string): number {
 
 const styles = StyleSheet.create({
   container: { padding: spacing.xl, gap: spacing.xxl, paddingBottom: spacing.xxxl },
+  coverColumn: { gap: spacing.md, width: COVER_WIDTH },
   loader: { marginTop: spacing.xxxl },
   head: { flexDirection: 'row', gap: spacing.lg },
   headText: { flex: 1, gap: spacing.sm },

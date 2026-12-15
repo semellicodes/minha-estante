@@ -10,10 +10,11 @@ export interface BookDetail {
   readonly error: string | null;
   readonly apply: (changes: BookChanges) => void;
   readonly remove: (onRemoved: () => void) => void;
+  readonly pickCover: () => void;
 }
 
 export function useBookDetail(bookId: string): BookDetail {
-  const { getBookDetail, updateBook, removeBook } = useUseCases();
+  const { getBookDetail, updateBook, removeBook, chooseCoverFromGallery } = useUseCases();
   const [book, setBook] = useState<Book | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -58,6 +59,23 @@ export function useBookDetail(bookId: string): BookDetail {
     [updateBook, bookId],
   );
 
+  const pickCover = useCallback(() => {
+    setSaving(true);
+    setError(null);
+    chooseCoverFromGallery.execute(bookId).then(
+      (updated) => {
+        if (updated) {
+          setBook(updated);
+        }
+        setSaving(false);
+      },
+      (cause: unknown) => {
+        setError(messageFor(cause));
+        setSaving(false);
+      },
+    );
+  }, [chooseCoverFromGallery, bookId]);
+
   const remove = useCallback(
     (onRemoved: () => void) => {
       setSaving(true);
@@ -69,5 +87,5 @@ export function useBookDetail(bookId: string): BookDetail {
     [removeBook, bookId],
   );
 
-  return { book, loading, saving, error, apply, remove };
+  return { book, loading, saving, error, apply, remove, pickCover };
 }
