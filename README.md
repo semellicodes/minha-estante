@@ -233,14 +233,20 @@ importar: o serviço não guarda nada em disco.
 No macOS, o JDK 17 sai com:
 
 ```bash
-brew install --cask temurin@17
+brew install openjdk@17
 ```
 
-E aponte o `JAVA_HOME` para ele no seu `~/.zshrc`:
+Essa instalação não se registra no sistema, então `/usr/libexec/java_home -v 17`
+não a encontra. Aponte o `JAVA_HOME` direto para ela no seu `~/.zshrc`:
 
 ```bash
-export JAVA_HOME=$(/usr/libexec/java_home -v 17)
+export JAVA_HOME=/opt/homebrew/opt/openjdk@17
 ```
+
+Confira com `$JAVA_HOME/bin/java -version`, que deve dizer `17`.
+
+> Se preferir instalar o JDK pelo instalador oficial (`brew install --cask temurin@17`
+> ou o site da Adoptium), aí sim use `export JAVA_HOME=$(/usr/libexec/java_home -v 17)`.
 
 O `ANDROID_HOME` também precisa estar no ambiente:
 
@@ -340,6 +346,7 @@ O APK sai em `app/android/app/build/outputs/apk/release/app-release.apk`.
 
 ## Estado do projeto
 
-- **Backend:** completo e testado.
-- **App:** estante, navegação, tema e as camadas de dados prontas. Detalhe,
-  adicionar e perfil em construção.
+- **Backend:** completo. 20 chamadas conferidas no curl e 8 testes de domínio.
+- **App:** as quatro telas prontas, com os quatro recursos nativos ligados.
+  O APK de debug compila. O comportamento em tela ainda não foi verificado em
+  aparelho.
