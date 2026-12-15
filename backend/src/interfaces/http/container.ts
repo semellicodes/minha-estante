@@ -4,7 +4,7 @@ import { FindBookMetadataByIsbn } from '../../application/usecases/FindBookMetad
 import { GetBook } from '../../application/usecases/GetBook';
 import { ListBooks } from '../../application/usecases/ListBooks';
 import { UpdateBook } from '../../application/usecases/UpdateBook';
-import { GoogleBooksProvider } from '../../infrastructure/http/GoogleBooksProvider';
+import { WebBookMetadataProvider } from '../../infrastructure/http/WebBookMetadataProvider';
 import { prisma } from '../../infrastructure/prisma/prismaClient';
 import { PrismaBookRepository } from '../../infrastructure/prisma/PrismaBookRepository';
 import { BookUseCases } from './routes/books';
@@ -12,7 +12,11 @@ import { AppConfig } from './config';
 
 export function buildUseCases(config: AppConfig): BookUseCases {
   const books = new PrismaBookRepository(prisma);
-  const metadata = new GoogleBooksProvider(config.googleBooksBaseUrl, config.googleBooksApiKey);
+  const metadata = new WebBookMetadataProvider(
+    config.googleBooksBaseUrl,
+    config.googleBooksApiKey,
+    config.openLibraryBaseUrl,
+  );
 
   return {
     createBook: new CreateBook(books),

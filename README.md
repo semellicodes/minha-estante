@@ -93,6 +93,27 @@ sempre com ele (`DEFAULT_USER_ID`). A barreira de acesso é a biometria no app.
   das edições brasileiras. Nesse caso a tela de detalhe pede o número antes de
   mostrar o acompanhamento de leitura.
 
+### Como a capa é encontrada
+
+O Google Books não tem imagem para boa parte das edições brasileiras, e capa
+vazia esvazia a estante inteira — ela é o peso visual da tela. Por isso a busca
+tenta três fontes, em ordem, e para na primeira que responde:
+
+1. **A imagem da própria edição**, vinda do `imageLinks` do volume consultado
+   pelo ISBN.
+2. **O Open Library**, pelo mesmo ISBN. O parâmetro `default=false` é
+   obrigatório: sem ele o serviço devolve um GIF transparente de 43 bytes em vez
+   de 404, e todo livro pareceria ter capa.
+3. **Outra edição do mesmo livro** no Google, buscada por `intitle` mais
+   `inauthor`. É a mesma obra, com arte de capa possivelmente diferente.
+
+Nenhuma falha aí derruba o cadastro: se as três fontes falharem, o livro entra
+na estante sem capa e a tela mostra o retângulo neutro. As chamadas de capa têm
+timeout próprio, menor que o da busca principal.
+
+As URLs do Google vêm em `zoom=1`, que são 128px de largura e aparecem borradas
+em tela de alta densidade; a busca troca para `zoom=2`, cerca de 300px.
+
 ## Rodando o backend
 
 Pré-requisitos: Node 20 ou mais novo e um banco PostgreSQL.
@@ -141,6 +162,7 @@ A API sobe em `http://localhost:3333`. Confira com `curl localhost:3333/health`.
 | `DATABASE_URL` | Conexão da aplicação. No Neon, a **pooled**, ex. `postgresql://usuario:senha@host-pooler.regiao.aws.neon.tech/neondb?sslmode=require&pgbouncer=true`. |
 | `DIRECT_URL` | Conexão **direta**, sem o pooler. Usada só pelo `prisma migrate`. |
 | `GOOGLE_BOOKS_BASE_URL` | Base da API do Google Books. |
+| `OPEN_LIBRARY_BASE_URL` | Base das capas do Open Library, usada quando o Google não tem imagem. |
 | `GOOGLE_BOOKS_API_KEY` | Opcional, mas recomendada. Veja abaixo. |
 | `DEFAULT_USER_ID` | Id do usuário criado no seed. |
 
