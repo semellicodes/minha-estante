@@ -433,5 +433,17 @@ mesmas rotas rodadas contra SQLite, Postgres local e o Neon.
 
 - A notificação semanal disparando de fato (só acontece domingo às 19h).
 - O tema claro em aparelho — o celular de teste estava no escuro.
-- O APK de release instalado e rodando. Ele compila e a assinatura foi conferida
-  com `apksigner`, mas ninguém abriu o app a partir dele.
+- O APK de release instalado e rodando. Ele **compila** (66 MB, bundle Hermes
+  empacotado), mas ninguém abriu o app a partir dele.
+
+**Dois impedimentos conhecidos do APK de release:**
+
+1. **Ainda não há keystore de release.** Sem `keystore.properties`, o Gradle cai
+   na chave de debug: o `apksigner` do APK atual mostra
+   `CN=Android Debug`, que é a chave pública do template e qualquer um
+   reassina. Siga a seção da keystore acima antes de distribuir.
+2. **O APK de release não fala HTTP puro.** O plugin Gradle do React Native põe
+   `usesCleartextTraffic=false` em release, e conferimos isso no manifest final
+   do APK. Com `API_BASE_URL` apontando para um IP de rede local via `http://`,
+   toda chamada à API falha e a estante aparece vazia. O caminho é publicar o
+   backend num host com HTTPS e apontar `API_BASE_URL` para lá.
