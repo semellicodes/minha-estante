@@ -218,6 +218,128 @@ O banco fica fora do Render, num Postgres gratuito, então o deploy não apaga o
 dados. O disco do plano gratuito do Render continua efêmero, mas isso deixou de
 importar: o serviço não guarda nada em disco.
 
-## App
+## Rodando o app
 
-Em construção.
+### Pré-requisitos
+
+| O quê | Versão | Observação |
+|---|---|---|
+| Node | 20+ | |
+| **JDK** | **17 ou 21** | **Não use JDK 24+**: o Gradle recusa com `Unsupported class file major version`. |
+| Android Studio | Ladybug+ | Para o SDK e o `adb`. |
+| Android SDK | API 36 | Em *SDK Manager → SDK Platforms*. |
+| Build Tools | 36.x | Em *SDK Manager → SDK Tools*. |
+
+No macOS, o JDK 17 sai com:
+
+```bash
+brew install --cask temurin@17
+```
+
+E aponte o `JAVA_HOME` para ele no seu `~/.zshrc`:
+
+```bash
+export JAVA_HOME=$(/usr/libexec/java_home -v 17)
+```
+
+O `ANDROID_HOME` também precisa estar no ambiente:
+
+```bash
+export ANDROID_HOME=$HOME/Library/Android/sdk
+export PATH=$PATH:$ANDROID_HOME/platform-tools
+```
+
+### Configuração
+
+```bash
+cd app
+npm install
+cp .env.example .env
+```
+
+No `.env`, aponte para o IP da sua máquina na rede local — **nunca `localhost`**,
+porque no celular `localhost` é o próprio celular:
+
+```
+API_BASE_URL=http://192.168.0.10:3333
+```
+
+Descubra o IP com `ipconfig getifaddr en0` (Wi-Fi) ou `ipconfig getifaddr en1`.
+O celular e o computador precisam estar na mesma rede.
+
+### Rodando no celular físico por USB
+
+1. No celular, ative **Opções do desenvolvedor** (toque 7 vezes em *Número da
+   versão*, em *Sobre o telefone*).
+2. Ative **Depuração USB**.
+3. Conecte por cabo e autorize a chave RSA que aparece na tela.
+4. Confira que o aparelho aparece:
+
+   ```bash
+   adb devices
+   ```
+
+5. Com o backend rodando, suba o app:
+
+   ```bash
+   npm run android
+   ```
+
+Se o app abrir mas não carregar nada, o Metro provavelmente não está alcançável:
+
+```bash
+adb reverse tcp:8081 tcp:8081
+```
+
+> O mesmo truque serve para a API em desenvolvimento: `adb reverse tcp:3333 tcp:3333`
+> deixa você usar `API_BASE_URL=http://localhost:3333` no cabo, sem depender de IP.
+
+### Permissões
+
+O app pede cada permissão na hora em que ela é usada e segue funcionando se
+você negar:
+
+| Permissão | Quando é pedida | Se negar |
+|---|---|---|
+| Câmera | Ao abrir a tela de adicionar | A tela explica e oferece digitar o ISBN na mão |
+| Notificações | Ao ligar o lembrete no perfil | O lembrete fica desligado, o resto funciona |
+| Biometria | Ao ligar o bloqueio no perfil | O bloqueio fica desligado |
+
+### Gerando o APK de release assinado
+
+**1. Crie a keystore** (uma vez só, fora do repositório):
+
+```bash
+keytool -genkeypair -v -storetype PKCS12 -keystore minha-estante.keystore -alias minha-estante -keyalg RSA -keysize 2048 -validity 10000
+```
+
+Guarde o arquivo em `app/android/app/minha-estante.keystore`.
+
+**2. Guarde as senhas fora do Git.** Crie `app/android/keystore.properties`:
+
+```properties
+MINHA_ESTANTE_STORE_FILE=minha-estante.keystore
+MINHA_ESTANTE_KEY_ALIAS=minha-estante
+MINHA_ESTANTE_STORE_PASSWORD=sua-senha
+MINHA_ESTANTE_KEY_PASSWORD=sua-senha
+```
+
+Tanto `*.keystore` quanto `keystore.properties` já estão no `.gitignore`. **Nunca
+commite nenhum dos dois** — quem tem a keystore e a senha consegue publicar uma
+atualização se passando pelo seu app. Guarde uma cópia em lugar seguro (gerenciador
+de senhas); se perder, não dá para atualizar o app publicado.
+
+**3. Gere:**
+
+```bash
+cd app/android
+./gradlew assembleRelease
+```
+
+O APK sai em `app/android/app/build/outputs/apk/release/app-release.apk`.
+
+## Estado do projeto
+
+- **Backend:** completo e testado.
+- **App:** estante, navegação, tema e as camadas de dados prontas. Detalhe,
+  adicionar e perfil em construção.
