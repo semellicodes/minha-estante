@@ -1,0 +1,23 @@
+node_modules/
+*.log
+.DS_Store
+
+# env
+.env
+.env.local
+
+# backend
+backend/dist/
+backend/prisma/*.db
+backend/prisma/*.db-journal
+
+# android signing
+app/android/app/*.keystore
+app/android/app/*.jks
+app/android/keystore.properties
+app/android/app/build/
+app/android/build/
+app/android/.gradle/
+
+# react native
+app/ios/
