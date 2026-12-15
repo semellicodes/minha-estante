@@ -2,7 +2,6 @@ import React from 'react';
 import { Image, StyleSheet, View } from 'react-native';
 import { radius } from '../theme/spacing';
 import { useTheme } from '../theme/ThemeProvider';
-import { AppText } from './AppText';
 
 const ASPECT_RATIO = 2 / 3;
 
@@ -17,15 +16,12 @@ export function BookCover({ uri, title, width }: BookCoverProps): React.JSX.Elem
   const size = { width, height: width / ASPECT_RATIO };
 
   if (!uri) {
+    // A caixa e estreita demais para caber palavra inteira, e o titulo ja aparece ao lado.
     return (
       <View
-        style={[styles.placeholder, size, { backgroundColor: palette.coverPlaceholder }]}
+        style={[styles.cover, size, { backgroundColor: palette.coverPlaceholder }]}
         accessibilityLabel={`Sem capa para ${title}`}
-      >
-        <AppText variant="meta" tone="muted" numberOfLines={3}>
-          {title}
-        </AppText>
-      </View>
+      />
     );
   }
 
@@ -41,9 +37,4 @@ export function BookCover({ uri, title, width }: BookCoverProps): React.JSX.Elem
 
 const styles = StyleSheet.create({
   cover: { borderRadius: radius.sm },
-  placeholder: {
-    borderRadius: radius.sm,
-    padding: 8,
-    justifyContent: 'flex-end',
-  },
 });
