@@ -38,9 +38,9 @@ export function BarcodeScanner({
 
   useEffect(() => {
     if (!hasPermission) {
-      void ask();
+      ask().catch(onPermissionDenied);
     }
-  }, [hasPermission, ask]);
+  }, [hasPermission, ask, onPermissionDenied]);
 
   // Um codigo de barras dispara varios frames; so o primeiro vale.
   const codeScanner = useCodeScanner({
@@ -67,7 +67,7 @@ export function BarcodeScanner({
         <AppText variant="body" tone="secondary" style={styles.fallbackText}>
           Para ler o código de barras, o app precisa da câmera.
         </AppText>
-        <ActionButton label="Permitir câmera" variant="outline" onPress={() => void ask()} />
+        <ActionButton label="Permitir câmera" variant="outline" onPress={() => ask().catch(onPermissionDenied)} />
       </View>
     );
   }

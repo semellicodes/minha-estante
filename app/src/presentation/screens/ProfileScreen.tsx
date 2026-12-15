@@ -55,7 +55,7 @@ export function ProfileScreen(): React.JSX.Element {
       setNotice(null);
       if (!enabled) {
         setGoal({ ...goal, remindersEnabled: false });
-        void toggleWeeklyReminder.disable(goal);
+        toggleWeeklyReminder.disable(goal).catch(noop);
         return;
       }
       toggleWeeklyReminder.enable(goal).then((scheduled) => {
@@ -73,7 +73,7 @@ export function ProfileScreen(): React.JSX.Element {
       setNotice(null);
       if (!enabled) {
         setBiometricsEnabled(false);
-        void manageBiometricLock.disable();
+        manageBiometricLock.disable().catch(noop);
         return;
       }
       manageBiometricLock.enable().then((enrolled) => {
