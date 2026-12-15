@@ -311,6 +311,13 @@ você negar:
 | Notificações | Ao ligar o lembrete no perfil | O lembrete fica desligado, o resto funciona |
 | Biometria | Ao ligar o bloqueio no perfil | O bloqueio fica desligado |
 
+O APK declara mais permissões do que essas quatro. As extras vêm do merge de
+manifest das bibliotecas: o notifee traz `VIBRATE`, `WAKE_LOCK`,
+`RECEIVE_BOOT_COMPLETED`, `SCHEDULE_EXACT_ALARM` e `FOREGROUND_SERVICE` para
+reagendar as notificações depois de o aparelho reiniciar, e o keychain traz
+`USE_FINGERPRINT`, a versão antiga da biometria. O app não usa nenhuma delas
+diretamente.
+
 ### Gerando o APK de release assinado
 
 **1. Crie a keystore** (uma vez só, fora do repositório):
