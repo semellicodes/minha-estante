@@ -446,22 +446,30 @@ mesmas rotas rodadas contra SQLite, Postgres local e o Neon.
 | Lembrete semanal | permissão concedida, canal criado e job na fila do WorkManager |
 | Biometria | prompt do sistema subindo a cada abertura, com operação de keystore bem-sucedida |
 | Tema escuro | as quatro telas |
+| Busca de livro por nome | lista de resultados, escolha e gravação no Neon |
+| Escolher capa da galeria | abre o Android Photo Picker; cancelar não quebra o app |
+| **APK de release no 4G** | **instalado, Wi-Fi desligado, estante carregada do Render** |
+
+**Backend publicado:** `https://minha-estante.onrender.com` (Render, plano
+gratuito). O APK aponta para lá, então o app funciona em qualquer rede sem
+nada rodando na máquina de desenvolvimento.
+
+A instância gratuita hiberna com inatividade: a primeira chamada depois de um
+tempo parado pode levar cerca de 50 segundos. Abra o app alguns minutos antes
+de uma demonstração para acordar o servidor.
 
 **Ainda não verificado:**
 
 - A notificação semanal disparando de fato (só acontece domingo às 19h).
 - O tema claro em aparelho — o celular de teste estava no escuro.
-- O APK de release instalado e rodando. Ele **compila** (66 MB, bundle Hermes
-  empacotado), mas ninguém abriu o app a partir dele.
 
-**Dois impedimentos conhecidos do APK de release:**
+**Uma pendência conhecida:** não há keystore de release neste repositório, por
+decisão de quem mantém o projeto. Sem `keystore.properties`, o Gradle assina
+com a chave de debug, e o `apksigner` do APK mostra `CN=Android Debug` — chave
+pública do template, que qualquer um reassina. O app instala e funciona assim;
+para distribuir de verdade, siga a seção da keystore acima e recompile.
 
-1. **Ainda não há keystore de release.** Sem `keystore.properties`, o Gradle cai
-   na chave de debug: o `apksigner` do APK atual mostra
-   `CN=Android Debug`, que é a chave pública do template e qualquer um
-   reassina. Siga a seção da keystore acima antes de distribuir.
-2. **O APK de release não fala HTTP puro.** O plugin Gradle do React Native põe
-   `usesCleartextTraffic=false` em release, e conferimos isso no manifest final
-   do APK. Com `API_BASE_URL` apontando para um IP de rede local via `http://`,
-   toda chamada à API falha e a estante aparece vazia. O caminho é publicar o
-   backend num host com HTTPS e apontar `API_BASE_URL` para lá.
+Sobre HTTP puro: o plugin Gradle do React Native põe `usesCleartextTraffic=false`
+em release, verificado no manifest final do APK. Por isso o `API_BASE_URL`
+precisa ser `https://` — um IP de rede local via `http://` faz toda chamada
+falhar e a estante aparecer vazia.
