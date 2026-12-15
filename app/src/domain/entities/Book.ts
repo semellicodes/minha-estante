@@ -31,6 +31,7 @@ export interface BookChanges {
   readonly pagesRead?: number;
   readonly rating?: number | null;
   readonly genre?: string | null;
+  readonly totalPages?: number;
 }
 
 export function readingProgress(book: Book): number {

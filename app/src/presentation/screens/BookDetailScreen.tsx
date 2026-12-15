@@ -19,15 +19,18 @@ type Props = NativeStackScreenProps<RootStackParamList, 'BookDetail'>;
 
 const COVER_WIDTH = 132;
 const PERCENT = 100;
+const MIN_TOTAL_PAGES = 1;
 
 export function BookDetailScreen({ route, navigation }: Props): React.JSX.Element {
   const { palette } = useTheme();
   const { book, loading, saving, error, apply, remove } = useBookDetail(route.params.bookId);
   const [pagesText, setPagesText] = useState('');
+  const [totalText, setTotalText] = useState('');
 
   useEffect(() => {
     if (book) {
       setPagesText(String(book.pagesRead));
+      setTotalText(book.totalPages === null ? '' : String(book.totalPages));
     }
   }, [book]);
 
@@ -107,7 +110,29 @@ export function BookDetailScreen({ route, navigation }: Props): React.JSX.Elemen
             onPress={() => apply({ pagesRead: toPageCount(pagesText) })}
           />
         </View>
-      ) : null}
+      ) : (
+        <View style={styles.section}>
+          <AppText variant="meta" tone="muted">
+            PROGRESSO
+          </AppText>
+          <AppText variant="body" tone="secondary">
+            O Google não informou quantas páginas este livro tem. Informe para
+            acompanhar a leitura.
+          </AppText>
+          <LabeledField
+            label="Total de páginas"
+            value={totalText}
+            onChange={setTotalText}
+            keyboardType="number-pad"
+          />
+          <ActionButton
+            label="Salvar total"
+            variant="outline"
+            disabled={saving || toPageCount(totalText) < MIN_TOTAL_PAGES}
+            onPress={() => apply({ totalPages: toPageCount(totalText) })}
+          />
+        </View>
+      )}
 
       <View style={styles.section}>
         <AppText variant="meta" tone="muted">
