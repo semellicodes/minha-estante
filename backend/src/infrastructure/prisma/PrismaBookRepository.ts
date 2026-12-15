@@ -31,7 +31,9 @@ export class PrismaBookRepository implements BookRepository {
         userId,
         ...(filters.status ? { status: filters.status } : {}),
         ...(filters.genre ? { genre: filters.genre } : {}),
-        ...(filters.search ? { title: { contains: filters.search } } : {}),
+        ...(filters.search
+          ? { title: { contains: filters.search, mode: 'insensitive' as const } }
+          : {}),
       },
       orderBy: { createdAt: 'desc' },
     });
